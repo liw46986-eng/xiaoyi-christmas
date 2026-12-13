@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#030916">
+<title>小逸 · Merry Christmas</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#020713; }
+  body {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", monospace;
+    color:#d9f3ff;
+    background:
+      radial-gradient(ellipse at 50% 53%, rgba(13,67,119,.28), transparent 44%),
+      radial-gradient(ellipse at 50% 100%, rgba(0,132,255,.12), transparent 55%),
+      linear-gradient(180deg,#020611 0%,#061329 55%,#020713 100%);
+  }
+  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .code {
+    position:absolute; inset:10% 4% auto; height:70%;
+    color:rgba(130,190,235,.10); font-size:clamp(10px,2.5vw,14px);
+    line-height:1.7; white-space:pre; overflow:hidden; pointer-events:none;
+    mask-image:linear-gradient(transparent,black 12%,black 78%,transparent);
+  }
+  .topline {
+    position:absolute; top: max(16px, env(safe-area-inset-top)); left:18px; right:18px;
+    display:flex; justify-content:space-between; align-items:center;
+    color:rgba(178,220,255,.55); font-size:11px; letter-spacing:.22em;
+  }
+  .pill { border:1px solid rgba(110,190,255,.2); padding:7px 10px; border-radius:99px; background:rgba(8,24,46,.42); }
+  .greeting {
+    position:absolute; left:12px; right:12px;
+    bottom: max(42px, calc(env(safe-area-inset-bottom) + 28px));
+    text-align:center; letter-spacing:.18em; font-size:clamp(13px,3.7vw,18px);
+    color:#c7e8ff; text-shadow:0 0 12px #4bbaff,0 0 28px rgba(37,147,255,.7);
+    animation: breathe 3.8s ease-in-out infinite;
+  }
+  .greeting strong { display:block; margin-bottom:10px; font-size:clamp(25px,7vw,38px); letter-spacing:.3em; font-weight:500; }
+  .hint {
+    position:absolute; top: max(54px, calc(env(safe-area-inset-top) + 44px)); width:100%;
+    text-align:center; font-size:10px; letter-spacing:.28em; color:rgba(162,210,255,.42);
+  }
+  .tap {
+    position:absolute; bottom:max(14px,env(safe-area-inset-bottom)); right:16px;
+    color:rgba(190,225,255,.42); font-size:10px; letter-spacing:.12em;
+  }
+  @keyframes breathe { 0%,100%{opacity:.72; transform:translateY(0)} 50%{opacity:1;transform:translateY(-3px)} }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div class="code" aria-hidden="true">import math
+import random
+from engine import Canvas, Spark
+
+LEVELS = 12
+SPARKS = 1140
+TILT = 0.34
+HUE = (198, 222)
+
+class Ring:
+    """一圈悬浮的光点，逐渐汇聚成树"""
+    def __init__(self, level):
+        self.level = level
+        self.radius = ...
+        self.height = ...
+
+def gather(stars):
+    for p in stars:
+        p.glow()
+        p.twinkle()
+        p.drift()
+
+# 小逸 · 冬日星光计划
+# every little light is a wish.</div>
+<div class="topline"><span class="pill">✦ XIAO YI / WINTER PROJECT</span><span>● LIVE</span></div>
+<div class="hint">A LITTLE UNIVERSE MADE OF LIGHT</div>
+<div class="greeting"><strong>小逸</strong> MERRY CHRISTMAS · 愿你平安喜乐</div>
+<div class="tap">轻触屏幕 · 点亮一颗星</div>
+<script>
+(() => {
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+  let w=0,h=0,dpr=1, stars=[], flakes=[], pulses=[], rot=0, last=0;
+  const rand=(a,b)=>a+Math.random()*(b-a);
+  function resize(){
+    dpr=Math.min(devicePixelRatio||1,2); w=innerWidth; h=innerHeight;
+    canvas.width=Math.floor(w*dpr); canvas.height=Math.floor(h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    makeStars();
+  }
+  function makeStars(){
+    stars=[];
+    const count=Math.max(700,Math.min(1500,Math.floor(w*h/520)));
+    for(let i=0;i<count;i++){
+      const t=Math.random()*Math.PI*2;
+      const level=Math.pow(Math.random(),.78);
+      const y=level;
+      const radius=(1-y)*Math.min(w*.34, h*.30);
+      const a=t;
+      stars.push({
+        a, y, r:radius*rand(.86,1.08), z:rand(-1,1),
+        size:rand(.45,1.65), phase:rand(0,Math.PI*2), speed:rand(.5,2.2),
+        bright:Math.random()<.11, drift:rand(-.16,.16)
+      });
+    }
+    flakes=Array.from({length:Math.floor(w/4)},()=>({x:rand(0,w),y:rand(0,h),s:rand(.5,2),v:rand(12,38),a:rand(.18,.65)}));
+  }
+  function treePoint(p,time){
+    const y=p.y;
+    const angle=p.a + rot + p.drift*Math.sin(time*.0004+p.phase);
+    const radius=p.r*(.18+.82*y);
+    const cx=w/2 + Math.cos(angle)*radius;
+    const cy=h*.49 + (y-.5)*Math.min(h*.65,w*.9) + Math.sin(angle)*radius*.16;
+    const depth=Math.sin(angle);
+    return {x:cx,y:cy,depth};
+  }
+  function glow(x,y,r,color,alpha){
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,`rgba(${color},${alpha})`);
+    g.addColorStop(1,`rgba(${color},0)`);
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  }
+  function draw(time){
+    ctx.clearRect(0,0,w,h);
+    const cx=w/2, top=h*.22, base=h*.79;
+    // distant stars
+    for(let i=0;i<75;i++){
+      const x=(i*97.31%w), y=(i*173.7%h);
+      const a=.12+.25*(.5+.5*Math.sin(time*.001+i));
+      ctx.fillStyle=`rgba(150,205,255,${a})`;ctx.fillRect(x,y,1,1);
+    }
+    // subtle cone silhouette
+    const grad=ctx.createLinearGradient(cx,top,cx,base);
+    grad.addColorStop(0,'rgba(52,167,255,.025)');grad.addColorStop(1,'rgba(12,87,180,.10)');
+    ctx.fillStyle=grad;ctx.beginPath();ctx.moveTo(cx,top);ctx.lineTo(cx-w*.37,base);ctx.lineTo(cx+w*.37,base);ctx.closePath();ctx.fill();
+
+    // spiral filaments
+    for(let k=0;k<4;k++){
+      ctx.beginPath();
+      for(let i=0;i<=260;i++){
+        const t=i/260, a=t*Math.PI*2*3.1+rot+k*Math.PI/2;
+        const r=(1-t)*Math.min(w*.34,h*.31);
+        const x=cx+Math.cos(a)*r, y=top+t*(base-top)+Math.sin(a)*r*.18;
+        if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.strokeStyle=`rgba(${k%2?'49,173,255':'108,215,255'},${.12+k*.018})`;
+      ctx.lineWidth=1;ctx.shadowBlur=10;ctx.shadowColor='#35aaff';ctx.stroke();ctx.shadowBlur=0;
+    }
+    // particles
+    const sorted=stars.map(p=>({p,q:treePoint(p,time)})).sort((a,b)=>a.q.depth-b.q.depth);
+    for(const {p,q} of sorted){
+      const tw=.35+.65*(.5+.5*Math.sin(time*.002*p.speed+p.phase));
+      const size=p.size*(p.bright?1.9:1);
+      const alpha=(.28+tw*.62)*(q.depth>0?.82:1);
+      if(p.bright)glow(q.x,q.y,16+size*7,'83,194,255',.28*tw);
+      ctx.fillStyle=`rgba(${p.bright?'186,231,255':'78,177,255'},${alpha})`;
+      ctx.beginPath();ctx.arc(q.x,q.y,size,0,Math.PI*2);ctx.fill();
+      if(p.bright){
+        ctx.strokeStyle=`rgba(172,226,255,${.35*tw})`;ctx.lineWidth=.8;
+        ctx.beginPath();ctx.moveTo(q.x-5,q.y);ctx.lineTo(q.x+5,q.y);ctx.moveTo(q.x,q.y-5);ctx.lineTo(q.x,q.y+5);ctx.stroke();
+      }
+    }
+    // bright star topper
+    const starY=top-8;
+    glow(cx,starY,42,'70,190,255',.55);
+    ctx.save();ctx.translate(cx,starY);ctx.rotate(time*.00035);
+    ctx.beginPath();
+    for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?5:13;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);}
+    ctx.closePath();ctx.fillStyle='#e4f8ff';ctx.shadowColor='#54c6ff';ctx.shadowBlur=24;ctx.fill();ctx.restore();
+    // floor glow
+    glow(cx,base+8,w*.34,'20,137,255',.18);
+    // snowfall
+    ctx.fillStyle='#d9f2ff';
+    for(const f of flakes){f.y+=f.v/60;if(f.y>h+5){f.y=-5;f.x=rand(0,w);}
+      ctx.globalAlpha=f.a;ctx.beginPath();ctx.arc(f.x+Math.sin(time*.0005+f.y)*8,f.y,f.s,0,Math.PI*2);ctx.fill();}
+    ctx.globalAlpha=1;
+    // touch pulses
+    pulses=pulses.filter(p=>time-p.t<900);
+    for(const p of pulses){const age=(time-p.t)/900;ctx.strokeStyle=`rgba(126,214,255,${1-age})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,age*70,0,Math.PI*2);ctx.stroke();glow(p.x,p.y,25*(1-age),'90,200,255',.3*(1-age));}
+    rot+=.00045;
+    requestAnimationFrame(draw);
+  }
+  canvas.addEventListener('pointerdown',e=>{pulses.push({x:e.clientX,y:e.clientY,t:performance.now()});});
+  addEventListener('resize',resize);resize();requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
